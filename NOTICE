@@ -1,0 +1,8 @@
+CodeCinema
+Copyright 2026 orilaxnet
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Acknowledgement
+"cpp-3d-styles" by petergpt (https://github.com/petergpt/cpp-3d-styles, MIT License) showed that whole animated films
+can be written as plain C++ programs, and inspired this project. No code from it is included.
