@@ -1,14 +1,37 @@
 # CodeCinema
 
-**Short 3D films written as plain C++ and drawn on the CPU.** No GPU, no game engine, no 3D models, no textures, no image files: every person, hand, cloth, building and blade of grass is computed by the program.
+**Short 3D films written as plain C++ and drawn on the CPU.** No GPU, no game engine, no 3D models, no textures, no image files: every person, hand, cloth, blade of grass and brush stroke is computed by the program.
 
-![Five shots drawn by CodeCinema](docs/images/examples.png)
+![The Last Supper as clay figures and draped cloth, computed in C++](docs/images/last-supper-stage.png)
 
-*Five shots: a gloved hand, a person before a set table, wind on an airfield, a cut column with its load path, a tower swaying over its damper.*
+*Thirteen sculpted figures in simulated cloth, lit from the left. Made by [`atelier/examples/painting.cpp`](atelier/examples/painting.cpp).*
+
+| | |
+|---|---|
+| ![A mason breaks a door through a painted wall](atelier/docs/images/wall.png) | ![A stone arch loses its key stone](atelier/docs/images/arch.png) |
+| ![A brass gear train under a lamp](atelier/docs/images/machine.png) | ![A concrete beam just before it breaks](atelier/docs/images/beam.png) |
+
+*Four examples of the `atelier` engine: a wall that breaks where it is struck, a falling arch, turning gears, a beam that cracks.*
+
+![Five shots of the march engine](docs/images/examples.png)
+
+*Five shots of the `march` engine: a gloved hand, a person before a set table, wind on an airfield, a cut column with its load path, a tower swaying over its damper.*
+
+## Two engines
+
+| | `march/` | `atelier/` |
+|---|---|---|
+| Idea | one header; you describe a shot at time *t* and it is ray marched | sharp light is traced in every frame, soft light is computed once and stored |
+| Shapes | distance fields | sculpted triangle meshes, simulated cloth |
+| Good at | hands, people, grass, sky, buildings, load paths, diagrams | light in rooms, stone, metal, wood, drapery, things that break and fall, dust |
+| Speed | a frame in seconds | a frame in seconds, after the light of a scene was stored once |
+| State | usable, five examples, full manual | usable, six examples, full manual; faces and walking are still plain |
+
+They are separate programs and share no code.
 
 ## Quick start
 
-You need Linux, `clang++-18` and, to make a video file, `ffmpeg`.
+You need Linux, `clang++-18` and, to make a video file, `ffmpeg`. `atelier` also needs a processor with AVX2.
 
 ```bash
 # one frame of the airfield, 720x1280
@@ -23,7 +46,14 @@ ffmpeg -framerate 30 -i frames/f%05d.ppm -pix_fmt yuv420p grass.mp4
 
 `CODECINEMA_THREADS=4` sets the number of threads. The picture is the same, byte for byte, with any number.
 
-## Writing a shot
+```bash
+# the other engine: a beam that breaks, one good frame
+cd atelier && make -j4 && bin/beam --size 720x1280 --looks 3 6 --still 4.5
+```
+
+More in [`atelier/README.md`](atelier/README.md) and its manual, [`atelier/MANUAL.md`](atelier/MANUAL.md).
+
+## Writing a shot with `march`
 
 A film is one function. It is called for every frame and says what is there at that moment:
 
@@ -54,29 +84,45 @@ The engine adds soft shadows, contact shade, depth of field, motion blur, bloom,
 
 Everything is in [`march/MANUAL.md`](march/MANUAL.md), with a table "I want X, use Y" and the known traps.
 
+## How `atelier` paints a wall
+
+1. Thirteen bodies are modelled in clay: soft shapes melted together, then turned into meshes.
+2. Real lengths of cloth fall over them in a cloth simulation; the folds come from gravity and bending.
+3. The table is set, and the scene is lit like a painter's studio and seen in the perspective of the fresco.
+4. The picture is painted again stroke by stroke, wide brushes first, small ones where it still differs.
+5. The paint is aged: it fades, flakes and shows the plaster.
+
+![The finished wall, painted and aged](docs/images/last-supper-painting.png)
+
+The composition follows Leonardo da Vinci's *The Last Supper*, which is in the public domain. No photograph or scan of it is used.
+
 ## Speed
 
-Processor seconds per frame, one thread, 720x1280, on a busy AMD EPYC server:
+`march`, processor seconds per frame, one thread, 720x1280, on a busy AMD EPYC server:
 
 | grass_wind | tower_sway | column_cut | person_cloth | hand_object |
 |---|---|---|---|---|
 | 5.3 | 7.4 | 8.6 | 9.8 | 17.0 |
 
+`atelier`: 5.8 (beam), 12.7 (arch) and 16.8 (machine) processor seconds for a good frame of the same size.
+
 A minute of film at 30 frames a second is 1,800 frames, so roughly 3 to 9 processor hours. Divide by the number of free cores.
 
 ## Known limits
 
-- Small dark specks can appear on cloth at the shoulder of a raised arm. Trees are flat and need 50 m of distance. Clear liquids, fire, arches and animals are missing.
-- Tested only on Linux with clang 18.
+- `march`: small dark specks can appear on cloth at the shoulder of a raised arm. Trees are flat and need 50 m of distance. Clear liquids, fire, arches and animals are missing.
+- `atelier`: faces, hands and walking of people are plain; bodies fall as convex shapes; no water, fire or rising smoke.
+- Tested only on Linux, with clang 18; `atelier` also with g++ 9.
 
 ## Layout
 
 ```
 march/      codecinema.hpp (the engine), MANUAL.md, examples/, gallery.cpp, check.sh
+atelier/    engine/ (tracer, stored light, clay, cloth, breaking, dust, brush), MANUAL.md, examples/, check.sh, film.sh
 docs/       pictures
 ```
 
-`bash march/check.sh` compiles every example, draws a frame of each with one and with four threads, and compares them.
+`march/check.sh` and `atelier/check.sh` build every example, draw a frame of each with one and with four threads, and compare them byte for byte.
 
 ## Licence
 

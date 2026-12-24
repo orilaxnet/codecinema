@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 orilaxnet. See LICENSE.
+// every_call.cpp - uses every call of MANUAL.md once. check.sh builds and draws it, so that the manual stays true. Not an example of a good picture.
+#include "../engine/engine.h"
+struct All : Scene {
+  Thing *turning, *flag, *strip; Rubble *wall, *heap, *crate; Lamp* bulb; Actor worker;
+  void build() override {
+    subject = 1; detail = .3f; looks = 24; space({-4, -.1f, -4}, {4, 4, 4});
+    daylight({-.6f, .5f, .5f}, .3f); overcast(.5f); studio(.6f); backdrop(0xe0ddd6, 3); sun({-.5f, .8f, .4f}); window({-3.9f, 1, 1}, {0, 0, -1}, {0, 1, 0}, V(2, 2, 2.4f));
+    lamp({1, 2.5f, 1}, 0xffd0a0, 1, .05f)->shade({0, -1, 0}, 80); bulb = &lamp({-1, 2.5f, 1}, V(1, .8f, .6f), .5f)->dims(); lamp({0, 3, 3}, 0xffffff, .3f, .3f)->hidden();
+    air.haze = .003f; air.dust = 1.5f; air.colour = V(.95f, .95f, .9f); air.forward = .5f; air.steps = 32; film.exposure = .16f; film.contrast = 1.05f; film.bloom = .06f; film.tint = V(1, .99f, .98f); film.vignette = .2f;
+    int n = 0; auto put = [&](Mesh m, Mat a) { still(m.to({-3 + .5f * (n % 12), .25f, -2.5f + .6f * (n / 12)}), a); n++; };
+    put(box({.3f, .2f, .2f}, .01f), plain(0xb04030)); put(rough_box({.3f, .2f, .2f}, .5f, 3), brick()); put(cylinder(.1f, .3f, .01f, 32), metal(0xb08040, .3f).worn(.5f)); put(ball(V(.15f), 32), plaster()); put(lathe({{0, -.15f}, {.12f, -.15f}, {.06f, .15f}, {0, .15f}}), stone().sized(.3f).relief(.5f));
+    put(lathe(smooth({{0, -.1f}, {0, -.1f}, {.12f, 0}, {0, .12f}, {0, .12f}})), wood().rough(.4f)); put(extrude(rect(.3f, .3f), .05f, .004f, {circle(.08f, 24, {.02f, 0})}), tiles(0x94664c, .1f)); put(sweep(curve({{-.1f, -.1f, 0}, {0, .1f, 0}, {.1f, -.1f, .1f}}), .02f, .01f), cloth().coloured(0x405080)); put(sweep({{0, -.2f, 0}, {.1f, .2f, 0}}, rect(.05f, .1f)), concrete());
+    put(repeat(box({.03f, .1f, .03f}), 4, [](int i) { return shift(i * .06f, 0, 0) * turnY(float(i)); }), glowing(0xffa050, 2)); put(ball(V(.12f)), glass(0xe8f8f0)); put(ball(V(.12f)), skin()); put(ball(V(.12f)), earth().dusty(0xc0b090)); put(ball(V(.12f)), broken()); put(box({.2f, .2f, .1f}).of(brick()) + box({.1f, .4f, .1f}).of(wood()), plain(0x808080));
+    put(box(V(.2f)).tinted(V(.9f)).shifted({.3f, 0, .7f}), stone()); still(box(V(.2f)).to(shift(0, .1f, -2.8f) * turnX(.2f) * turnZ(.1f)).here(), stone()); still(sheet({-4, 0, -3.5f}, {8, 0, 0}, {0, 3, 0}, [](V p) { return fabsf(p.x) < .5f && p.y > 1 && p.y < 2; }, .5f), plaster()); still(field(2, 2, .2f, [](float x, float z) { return 3.8f + .1f * x * z; }).flipped(), plaster());
+    Clay c; c.k = .02f; c.col = hex(0xa06040); c.skin = [](V p, float, int) { return .004f * sinf(p.x * 60); }; c.ball({0, 0, 0}, V(.12f)).cone({0, 0, 0}, .05f, {.1f, .15f, 0}, .03f).block({-.1f, 0, 0}, {.05f, .05f, .05f}, .01f).chain({{0, .1f, 0}, {0, .2f, 0}, {.1f, .25f, 0}}, .03f, .02f).ball({0, 0, .12f}, V(.05f), .01f, true).shape({0, -.12f, 0}, .1f, [](V p) { return len(p - V(0, -.12f, 0)) - .06f; }); put(c.mesh(.008f), vertex_paint(.5f));
+    const Tex* own = tile("own", 128, 4, [](float u, float v, V& k) { float a = noise(V(u * 8, v * 8, 0), 8); k = V(.8f + .4f * a); return a; });
+    put(box({.3f, .3f, .05f}), stone().look([own](Surf& s, float px) { lay(s, own, s.ref.x * 3, s.ref.y * 3, px * 3); if (s.ref.y < 0) s.alb *= .6f; s.alb = mix(s.alb, V(.5f), .2f * fbm(s.p * 3.f, 3) + .1f * h01(1, 2) + .1f * cells(s.ref.x * 9, s.ref.y * 9, 1).x); s.rough = .5f; s.metal = .1f * s.edge * 0; }));
+    { Rng r(3); Mesh m; int k = m.add({0, 0, 0}); m.add({.2f, 0, 0}); m.add({.2f, .2f, 0}); m.add({0, .2f, 0}); int e = m.add({.1f, .3f, r.f(-.05f, .05f)}); m.quad(k, k + 1, k + 2, k + 3); m.tri(k + 3, k + 2, e); m.twoside = true; Box b = m.bounds(); m.move(shift(-b.mid())); put(m, plain(Colour(hex(0x507030) * clampf(lum(V(1)), 0, 1)))); }
+    turning = moving(box({.3f, .05f, .05f}, .004f), metal(0xc0c0c0)); flag = moving(box({.4f, .2f, .01f}).fine(.03f), cloth(0xb03030)); strip = moving(cylinder(.01f, .4f), wood());
+    scatter(rough_box(V(.04f), .6f, 1), stone(), {shift(1, .02f, 2), shift(1.2f, .02f, 2.1f) * turnY(1)});
+    wall = breakable(box({.8f, .6f, .1f}).to(V(-1.2f, .3f, 0)), plaster(), broken(), Cracks{20, .01f}.at({-1.2f, .3f, 0}, 2.5f, .3f).cut_through({1, 1, 0}).chipped(.001f)); wall->remove([](V p) { return p.x > -.9f && p.y > .5f; }); wall->group({{-1.4f, .4f, 0}, {-1, .4f, 0}}, [](V p) { return p.y > .15f; }); wall->strength = 99; wall->dusty = .5f; wall->density = 1800;
+    heap = stones({rough_box(V(.2f), .5f, 1).to(V(1.2f, .8f, 0)), rough_box(V(.2f), .5f, 2).to(V(1.25f, 1.2f, 0))}, stone(), broken(), 3, .01f); heap->strength = 1.5f; heap->grip = .6f; crate = stones({box({.3f, .3f, .3f}, .01f).to(V(2, .15f, 0))}, wood(), wood());
+    worker.feet = {0, 0, .8f}; worker.turn = .3f; worker.gaze = {0, 1, 3}; worker.lean = {0, 0, .1f}; worker.elbows[RIGHT] = {-.5f, -.8f, -.3f}; worker.face.hair = hex(0x302010); worker.wear.shirt = 0x8090a0; worker.tool[RIGHT] = cylinder(.012f, .4f).to(turnZ(PI / 2)).of(wood()); worker.fist[LEFT] = OPEN; worker.fist[RIGHT] = FIST; actors.push_back(&worker); }
+  void step(float t, float) override {
+    if (now(.05f)) { wall->open({-1.2f, .3f, 0}, .5f, .004f); puff({-1.2f, .3f, .2f}, .1f, .3f, {0, .2f, .3f}); spray({-1.2f, .3f, .1f}, {0, .5f, 1}, 40, 1.5f, .006f, {0xd0c0b0, 0x907060}, 1); }
+    if (now(.10f)) { wall->let_go(wall->nearest({-1.4f, .5f, 0}), {0, 0, .4f}, {.5f, 0, 0}); heap->let_go(0); heap->let_go(1); } if (t < .3f) crate->drive(0, {.3f, 0, 0}); if (heap->loose(0) && heap->place(0).y < -50) heap->strength = 99; }
+  void at(float t) override {
+    turning->pose = shift(0, 1.9f, -1) * turnZ(2 * t); flag->pose = shift(.8f, 1.9f, -1); flag->bend = [t](V p) { p.z += .1f * sinf(8 * p.x + 5 * t); return p; }; strip->pose = aim({1.5f, 1.9f, -1}, {.3f, 1, 0}, {0, 0, 1}); strip->show = t < 5; bulb->power = prog(t, 0, 1);
+    wall->bend = [t](V p) { p.x += .02f * t * p.y * p.y; return p; }; worker.hand[RIGHT] = grip({-.25f, 1.1f, 1.2f}, {1, 0, 0}, {0, 0, -1}); worker.hand[LEFT] = grip({.3f, 1.05f, 1.15f}, {1, 0, 0}, {0, -1, 0}); mark("crate", crate->place(0)); mark("stone", heap->body[0].x.at({0, .1f, 0}));
+    Cam a = look({1, 1.8f, 5.5f}, {0, .8f, 0}, 40).open(.004f), b = look({.8f, 1.7f, 5.2f}, {0, .8f, 0}, 40).open(.004f, 5); b.roll = .01f; cam = t < 2 ? mix(a, b, ease(t)) : look({0, 1, 4}, {0, 1, 0}).cut(1); if (lines() > 0 && t > line(0).t1) film.exposure = .16f + .001f * line(0).text.size() + .01f * sstep(0, 1, t); } };
+int main(int c, char** v) { Film f(c, v); f.add<All>(0, f.end(.4f), "every_call"); if (f.say.size() > 1) printf("second sentence at %.1f\n", f.line(1).t0); return f.run(); }

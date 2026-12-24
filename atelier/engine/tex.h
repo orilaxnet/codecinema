@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 orilaxnet. See LICENSE.
+// tex.h - tiling texture with relief, eight numbers per point, and the surface point of a hit. Inner part: scenes use material.h
+#pragma once
+#include "trace.h"
+#include "material.h"
+struct Tex { struct T8 { u8 c[8]; }; struct Lv { int w, h; vector<T8> d; }; vector<Lv> m; int w = 0, h = 0; bool wrap = true; // channels: r g b (sqrt), rough, nx, ny, height, cavity
+  void make(const Img<V>& col, const Img<float>& hgt, float relief, float rough, bool wr = true) { wrap = wr; w = col.w; h = col.h; Lv L{w, h, {}}; L.d.resize(size_t(w) * h); Img<float> lo = hgt; if (relief) { blur(lo, 6); } auto G = [&](int x, int y) { return wrap ? hgt.at((x + w) % w, (y + h) % h) : hgt.cl(x, y); }; auto B = [](float v) { return u8(clampf(v) * 255 + .5f); };
+    pfor(h, 16, [&](int y) { for (int x = 0; x < w; x++) { V c = col.at(x, y); float gx = (G(x + 1, y) - G(x - 1, y)) * relief, gy = (G(x, y + 1) - G(x, y - 1)) * relief; V n = norm(V(-gx, -gy, 1)); float cav = clampf(1 + (hgt.at(x, y) - lo.at(x, y)) * relief * .12f, .35f, 1); L.d[size_t(y) * w + x] = {{B(sqrtf(max(0.f, c.x))), B(sqrtf(max(0.f, c.y))), B(sqrtf(max(0.f, c.z))), B(rough + .15f * (hgt.at(x, y) - .5f)), B(n.x * .5f + .5f), B(n.y * .5f + .5f), B(hgt.at(x, y)), B(cav)}}; } }); m = {L};
+    while (m.back().w > 1 && m.back().h > 1) { Lv& a = m.back(); Lv b{a.w / 2, a.h / 2, {}}; b.d.resize(size_t(b.w) * b.h); for (int y = 0; y < b.h; y++) for (int x = 0; x < b.w; x++) for (int k = 0; k < 8; k++) b.d[size_t(y) * b.w + x].c[k] = u8((a.d[size_t(2 * y) * a.w + 2 * x].c[k] + a.d[size_t(2 * y) * a.w + 2 * x + 1].c[k] + a.d[size_t(2 * y + 1) * a.w + 2 * x].c[k] + a.d[size_t(2 * y + 1) * a.w + 2 * x + 1].c[k] + 2) >> 2); m.push_back(std::move(b)); } }
+  __m256 bil(int l, float u, float v) const { const Lv& L = m[l]; u = u * L.w - .5f; v = v * L.h - .5f; float fu = floorf(u), fv = floorf(v); int x = int(fu), y = int(fv), x1 = x + 1, y1 = y + 1; if (wrap) { x = ((x % L.w) + L.w) % L.w; y = ((y % L.h) + L.h) % L.h; x1 = x + 1 == L.w ? 0 : x + 1; y1 = y + 1 == L.h ? 0 : y + 1; } else { x = max(0, min(L.w - 1, x)); x1 = max(0, min(L.w - 1, x1)); y = max(0, min(L.h - 1, y)); y1 = max(0, min(L.h - 1, y1)); }
+    auto P = [&](int a, int b) { return _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(_mm_loadl_epi64((const __m128i*)&L.d[size_t(b) * L.w + a]))); }; __m256 U = _mm256_set1_ps(u - fu), W = _mm256_set1_ps(v - fv), a = P(x, y), b = P(x1, y), c = P(x, y1), d = P(x1, y1); a = _mm256_add_ps(a, _mm256_mul_ps(_mm256_sub_ps(b, a), U)); c = _mm256_add_ps(c, _mm256_mul_ps(_mm256_sub_ps(d, c), U)); return _mm256_add_ps(a, _mm256_mul_ps(_mm256_sub_ps(c, a), W)); }
+  void get(float u, float v, float lod, float o[8]) const { lod = clampf(lod, 0, float(m.size() - 1)); int l = int(lod); float f = lod - l; __m256 a = bil(l, u, v); if (f > .01f && l + 1 < int(m.size())) a = _mm256_add_ps(_mm256_mul_ps(a, _mm256_set1_ps(1 - f)), _mm256_mul_ps(bil(l + 1, u, v), _mm256_set1_ps(f))); _mm256_storeu_ps(o, _mm256_mul_ps(a, _mm256_set1_ps(1 / 255.f))); } };
+inline void fill(const World& w, const Hit& h, const Ray& r, const vector<Material>& mats, Surf& s, float foot, SH* sh = nullptr) {
+  const Inst& I = w.in[h.inst]; const Mesh& m = *I.b->m; auto f = m.f[h.tri]; float a = 1 - h.u - h.v, b = h.u, c = h.v; X x = I.at(r.time);
+  auto L = [&](const auto& q) { return q[f.a] * a + q[f.b] * b + q[f.c] * c; };
+  s.p = r.o + r.d * h.t; V gn = norm(cross(m.p[f.b] - m.p[f.a], m.p[f.c] - m.p[f.a])), n = m.n.size() ? norm(L(m.n)) : gn; V od = rot(conj(x.q), r.d);
+  if (dot(gn, od) > 0) gn = -gn, s.back = true; if (dot(n, gn) < 0) n = m.twoside || s.back ? -n : gn;
+  s.ref = m.ref.size() ? L(m.ref) : L(m.p); s.alb = m.col.size() ? L(m.col) : V(1); s.on = n; if (m.edge.size()) s.edge = L(m.edge);
+  if (sh && m.sh.size()) for (int k = 0; k < 4; k++) sh->c[k] = m.sh[f.a].c[k] * a + m.sh[f.b].c[k] * b + m.sh[f.c].c[k] * c;
+  const Material& M = mats[m.fm.size() ? m.fm[h.tri] : m.mat]; s.rough = M.rough; s.spec = M.spec; s.metal = M.metal; s.emit = M.emit; s.seen = M.seen; s.alb *= M.tint; float hgt = .5f;
+  if (M.t) { float o[8]; V al, dn; float ro = 0, cav = 0, hh = 0;
+    if (M.uv && m.uv.size()) { V t, bt; basis(n, t, bt); float u = m.uv[f.a].x * a + m.uv[f.b].x * b + m.uv[f.c].x * c, v = m.uv[f.a].y * a + m.uv[f.b].y * b + m.uv[f.c].y * c; M.t->get(u / M.per, v / M.per, log2f(foot * M.t->w / (M.per * .012f) + 1e-6f), o); al = V(o[0] * o[0], o[1] * o[1], o[2] * o[2]); dn = t * (o[4] * 2 - 1) + bt * (o[5] * 2 - 1); ro = o[3]; cav = o[7]; hh = o[6]; }
+    else { float k[3], sum = 0; for (int i = 0; i < 3; i++) { k[i] = sq(sq(gn[i] * gn[i])); sum += k[i]; } float used = 0; for (int i = 0; i < 3; i++) { float q = k[i] / sum; if (q < .06f) continue; used += q; V t(i == 0 ? 0 : 1, 0, i == 0 ? 1 : 0), bt(0, i == 1 ? 0 : 1, i == 1 ? 1 : 0); // seen along the axis it faces most, two views mixed near 45 degrees
+        M.t->get((i == 0 ? s.ref.z : s.ref.x) / M.per, (i == 1 ? s.ref.z : s.ref.y) / M.per, log2f(foot * M.t->w / M.per + 1e-6f), o); al += V(o[0] * o[0], o[1] * o[1], o[2] * o[2]) * q; dn += (t * (o[4] * 2 - 1) + bt * (o[5] * 2 - 1)) * q; ro += o[3] * q; cav += o[7] * q; hh += o[6] * q; } al = al / used; dn = dn / used; ro /= used; cav /= used; hh /= used; }
+    s.alb *= al * 2.f; s.rough = clampf(M.rough + ro - .5f, .04f, 1); s.cav = cav; hgt = hh; n = norm(n + dn * M.bump); }
+  if (M.wear > 0) { float rub = sstep(.18f, .7f, s.edge + (hgt - .5f) * 1.1f) * M.wear, dirt = sstep(.05f, .75f, (hgt - .5f) * 1.6f - s.edge * .9f) * M.wear; // edges rubbed bright, hollows dark
+    s.alb = mix(s.alb, s.alb * V(.34f, .28f, .22f), dirt); s.metal *= 1 - .6f * dirt; s.rough = clampf(s.rough + .28f * dirt - .10f * rub, .06f, 1); s.alb = mix(s.alb, vmin(V(.97f), s.alb * 1.3f + V(.02f)), rub); }
+  s.gn = x.dir(gn); s.n = n; if (M.more) M.more(s, foot); s.n = x.dir(s.n); }
