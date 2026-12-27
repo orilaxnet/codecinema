@@ -5,3 +5,4 @@
 #include "scene.h"
 #include "clay.h"
 #include "people.h"
+#include "human.h"

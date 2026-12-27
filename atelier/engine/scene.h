@@ -11,7 +11,7 @@ inline X shift(float x, float y, float z) { return {Q(), V(x, y, z)}; } inline X
 inline X turnX(float a) { return {qaxis({1, 0, 0}, a), V()}; } inline X turnY(float a) { return {qaxis({0, 1, 0}, a), V()}; } inline X turnZ(float a) { return {qaxis({0, 0, 1}, a), V()}; }
 inline float prog(float t, float a, float b) { return clampf((t - a) / (b - a)); }   // 0..1 between two moments
 inline float ease(float x) { x = clampf(x); return x * x * x * (x * (x * 6 - 15) + 10); }
-struct Actor; struct Engine;
+struct Actor; struct Engine; struct Human; struct Who; struct Outfit;
 struct Scene {
   virtual ~Scene(); virtual void build() = 0; virtual void at(float) {} virtual void step(float, float) {}
   // ---- to set in build(); cam, film, air and lamp power also in at()
@@ -28,6 +28,7 @@ struct Scene {
   void window(V corner, V eu, V ev, V light);                   // a rectangle of sky seen from inside; cross(eu, ev) looks into the room
   void daylight(V towards_sun, float clouds = .3f); void overcast(float bright = 1); void studio(float bright = 1);   // whole settings of light
   void backdrop(Colour c = 0xe9e7e2, float behind = 1.2f);      // for a studio: endless ground at height 0 that bends up `behind` subjects behind the origin
+  Human* person(const Who& who, const Outfit& wear); Human* person(const Who& who); // a believable person, see human.h; moved in at()
   // ---- to use in step()
   bool now(float t0) const { return t0 > clock - dt_ && t0 <= clock; }
   void puff(V p, float radius, float amount, V speed = V());    // dust; amount .05 thin .. .6 thick

@@ -1,7 +1,8 @@
 # A small film engine in C++
 
-**You write a scene as one short C++ file; the program draws it like film, on the processor.** No GPU, no 3D models, no textures, no
-image files: every stone, wheel, person, cloth and crack is computed. About 1,000 lines of engine, no library but the C++ standard one.
+**You write a scene as one short C++ file; the program draws it like film, on the processor.** No GPU, no image
+files to load: every stone, wheel, garment and crack is computed. People start from one free body (CC0 data of MakeHuman, 8 MB, built in) and get
+their age, face, hair, clothes and movement from a few numbers. About 1,500 lines of engine, no library but the C++ standard one.
 
 ![A concrete beam under an even load, just before it breaks](docs/images/beam.png)
 
@@ -17,6 +18,12 @@ image files: every stone, wheel, person, cloth and crack is computed. About 1,00
 ![The Last Supper as a stage of clay and cloth](docs/images/painting.png)
 
 *`painting.cpp`: thirteen robed figures after Leonardo's Last Supper, sculpted and draped by the program and seen from his vanishing point. A brush program then repaints this view and ages it; the wall above carries the result.*
+
+![Eight people, each made from a few numbers](docs/images/faces.jpg)
+
+![Six outfits in eight poses](docs/images/people.jpg)
+
+*People: age, build, skin, hair and beard, expressions, hands that close on things, walking without sliding feet, clothes that find their folds again in every frame. `examples/people.cpp`.*
 
 ## Quick start
 
@@ -77,7 +84,7 @@ Added once at the first start of a scene: its soft light, from a few seconds (be
 
 ## Known limits
 
-- Faces, hands and walking of people are plain. A person stands and works with the arms; there is no walk.
+- People: folds are shallow and long hair does not swing; children still look a little like dolls; people do not feel tables, chairs or each other; a talking mouth does not follow real words.
 - Bodies fall as convex shapes: a ring falls like a disc. They do not feel moving things or people.
 - Glass casts no shadow and gathers no light. No water surface, fire or smoke that rises from heat.
 - Stored light does not follow things that move; they get contact shade and sharp shadows instead.
@@ -89,12 +96,15 @@ Added once at the first start of a scene: its soft light, from a few seconds (be
 
 ```
 engine/     the engine; a scene includes engine/engine.h only
-examples/   six scenes
+examples/   seven scenes
+people/     the free body data, packed, and how it was packed
 tests/      every call of the manual in one scene, for check.sh
 scenes/     yours
 MANUAL.md   check.sh   film.sh   Makefile
 ```
 
 ## Licence
+
+The body data in `people/` is CC0, see [NOTICE](NOTICE).
 
 Apache License 2.0, see [LICENSE](LICENSE). Copyright 2026 orilaxnet.

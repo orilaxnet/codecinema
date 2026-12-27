@@ -101,8 +101,61 @@ Use hits for sounds, marks for labels that follow a thing. Give it the same `--s
 | brighter, harder | `film.exposure`, `film.contrast`, `film.bloom`, `film.vignette`, `film.tint`. `daylight` and `studio` set some of them: change them after that call |
 | another sky | after `daylight` or `overcast`: `sky.top`, `sky.side`, `sky.ground`, `sky.clouds` 0..1 |
 | words or sounds laid over the film | in `at`: `mark("key stone", point)`, then `bin/NAME --list` (seconds, draws nothing): see The list |
-| a person at work | `Actor a;` as a member: `a.feet`, `a.turn` (0 looks at +z), `a.gaze`, `a.lean`, `a.face`, `a.wear`; `a.tool[RIGHT] = mesh` in the frame of the hand; `actors.push_back(&a)`; in `at`: `a.hand[RIGHT] = grip(point, along the bar, out of the palm)`; `a.fist[LEFT] = OPEN` or `FLAT`; `a.elbows[..]` where elbows point |
+| people | the chapter People below |
+| a person at work, older way | `Actor a;` as a member: `a.feet`, `a.turn` (0 looks at +z), `a.gaze`, `a.lean`, `a.face`, `a.wear`; `a.tool[RIGHT] = mesh` in the frame of the hand; `actors.push_back(&a)`; in `at`: `a.hand[RIGHT] = grip(point, along the bar, out of the palm)`; `a.fist[LEFT] = OPEN` or `FLAT`; `a.elbows[..]` where elbows point |
 | a robed figure in one piece | `Dressed d = dress(Person)`; see `examples/painting.cpp`, which also turns a view into a painting |
+
+## People
+A person is made once in `build()` from a few numbers and led in `at()`, all of it anew every time (it remembers nothing). Whole example: `examples/people.cpp`.
+```cpp
+Human* ann;                                                             // a member of the scene
+void build() override { ... Who w; w.age = 34; w.woman = 1; w.skin = 0xd9a582; w.hair = TIED_BACK; w.hair_colour = 0x4a2d1c; w.seed = 12;
+  ann = person(w, Outfit(DRESS, 0x44606b)); }
+void at(float t) override {
+  ann->calm();                                                          // 1. a neutral face
+  ann->walk({-2, 0, 0}, ann->before(chair, 0), t, 0, 3, 0);              // 2. one movement: it sets the whole pose
+  ann->hand(RIGHT, grip(p, {0, 1, 0}, {.7f, 0, .7f}), HOLD_CUP, .038f); // 3. what differs from it: hands, elbows, bend
+  ann->look(target).blinks(t).face("smile", .6f);                       // 4. look and face
+  cup->pose = ann->palm(RIGHT); }                                       // 5. things in the hand follow it
+```
+**`Who`**: `age` 5 to 90; `woman` 0..1; `weight`, `muscle` 0..1 (.5 usual); `height` in metres (0 = usual); `african`, `asian` 0..1 shape of the bones, the rest is european; `skin`, `eyes`,
+`hair_colour`; `seed` another number, another face; `character` 0 average face .. 1 as different as people are; `hair` = `SHORT_HAIR LONG_STRAIGHT LONG_WAVY TIGHT_CURLS TIED_BACK BALD_RIM SHAVED BOB`; `hair_length`
+(1 = usual for the style); `grey`, `beard`, `moustache` 0..1; `shape = {{"nose-hump", .5f}, {"chin-width", -.4f}}` single traits, -1 to 1. Skin, wrinkles and brows come from age, sex and colour by themselves. No likeness of a real living person.
+
+**`Outfit(top, colour, trousers, shoes)`**: top = `T_SHIRT SHIRT SWEATER JACKET WORK_JACKET WINTER_JACKET LONG_COAT OLD_COAT DRESS ROBE` (`OLD_COAT`: 17th century, with linen collar, cuffs, breeches, stockings). Add
+`.with(hat, colour)` (`HELMET KNITTED_CAP BROAD_HAT FLAT_CAP HOOD`; `HOOD` puts up the hood of the winter jacket), `.belted(colour)`, `.mittens(colour)`, `.boots(colour)`, `.trimmed(colour)` (linen, fur), `.sleeves(0..1)`, `.longer(k)`.
+Without an outfit: shirt and trousers. The cloth finds its folds again in every frame out of the pose alone.
+
+| movement (sets the whole pose) | |
+|---|---|
+| `stand(place, turn, t)` | turn 0 looks at +z; with `t` it breathes and shifts its weight |
+| `walk(from, to, t, t0, t1, turn_at_end)` | stands before t0 and after t1; planted feet do not slide; about 1.2 m in a second. `run(from, to, t, t0, t1)`: about 3.5 m in a second |
+| `sit(seat, turn, t, down, floor)` | seat = middle of the front half of the seat, at its height; `down` 0..1 from standing to sitting; `floor` = height of the ground. Walk to `before(seat, turn)` first, then nothing jumps |
+| `kneel(place, turn, both)`, `fall(centre, turn, t)` | on one knee or both; in the air with arms and legs out |
+
+| after a movement | |
+|---|---|
+| `bend(forward, side, twist)`, `crouch(0..1)` | radians; more of it, added |
+| `hand(side, frame, grip, size)` | `side` RIGHT or LEFT (its own). `frame` = the thing held: `grip(point, along the bar, out of the palm)`. `HOLD_BAR`, `HOLD_CUP`: the fingers close until they touch a round thing of radius `size`. `HOLD_SHEET`: a sheet in the x y plane of the frame, y away from the hand, z from the fingers to the thumb, `size` its thickness |
+| `write(side, tip, towards_end, radius)` | holds a pen with its point on `tip`; `palm(side)` is then the pen: y from its point to its end |
+| `reach(side, point, palm, fingers, grip)` | the palm on a point of a surface; `palm` = where it faces, `fingers` = where they point; grip `FLAT_HAND OPEN_HAND RELAXED FIST_HAND POINTING` |
+| `point(side, target)` | the finger points at it, or touches it when it is within reach |
+| `part(side, 0..1)` | after one of these: only so far on the way there. Raise it from 0 to 1 and the hand goes, opens and closes |
+| `fingers(side, grip, size)`, `elbow(side, direction)` | a free hand; where the elbow points, own frame (default down, out, back) |
+| `gesture(t, k)` | hands and head of somebody who talks |
+| `look(point, head)` | eyes, and `head` 0..1 of the turn by head and neck |
+| `at("head")`, `palm(side)`, `arm()`, `leg()` | where a joint is now (`head neck01 spine01 root upperarm01.R lowerarm01.R wrist.R upperleg01.R lowerleg01.R foot.R jaw`, `.L` left); the frame of what is held; lengths |
+| `pose` | all numbers of the stance (`Stance` in `human.h`), if something is missing here |
+| `show = false` | not there |
+
+**Face**, all of it adds up: `face(name, 0..1)` with `neutral smile laugh surprise fear sad angry thinking disgust effort tired blink wink` and the mouth shapes `A E O U M F L`; `speak(t, loud, words)` a talking mouth;
+`blinks(t)` now and then; `muscle(name, k)` one movement: LeftBrowDown RightBrowDown LeftOuterBrowUp RightOuterBrowUp LeftInnerBrowUp RightInnerBrowUp NoseWrinkler LeftUpperLidOpen RightUpperLidOpen LeftUpperLidClosed RightUpperLidClosed LeftLowerLidUp RightLowerLidUp LeftEyeDown RightEyeDown LeftEyeUp RightEyeUp LeftEyeturnRight RightEyeturnRight LeftEyeturnLeft RightEyeturnLeft LeftCheekUp RightCheekUp CheeksPump CheeksSuck NasolabialDeepener ChinLeft ChinRight ChinDown ChinForward lowerLipUp lowerLipDown lowerLipBackward lowerLipForward UpperLipUp UpperLipBackward UpperLipForward UpperLipStretched JawDrop JawDropStretched LipsKiss MouthMoveLeft MouthMoveRight MouthLeftPullUp MouthRightPullUp MouthLeftPullSide MouthRightPullSide MouthLeftPullDown MouthRightPullDown MouthLeftPlatysma MouthRightPlatysma TongueOut TongueUshape TongueUp TongueDown TongueLeft TongueRight TonguePointUp TonguePointDown; eye-left-closure eye-left-opened-up eye-left-slit eye-right-closure eye-right-opened-up eye-right-slit eyebrows-left-down eyebrows-left-extern-up eyebrows-left-inner-up eyebrows-left-up eyebrows-right-down eyebrows-right-extern-up eyebrows-right-inner-up eyebrows-right-up mouth-compression mouth-corner-puller mouth-depression mouth-depression-retraction mouth-elevation mouth-eversion mouth-open mouth-parling mouth-part-later mouth-protusion mouth-pursing mouth-retraction mouth-upward-retraction neck-platysma nose-compression nose-depression nose-left-dilatation nose-left-elevation nose-right-dilatation nose-right-elevation.
+Change `k` with `prog(t, a, b)`: a smile needs .4 to .7 s, a turn of the head .5 to 1 s.
+
+Traits for `Who.shape`, less .. more: cheek-bones cheek-inner cheek-trans cheek-volume chin-bones chin-cleft chin-height chin-jaw-drop chin-prognathism chin-prominent chin-width ear-flap ear-lobe ear-rot ear-scale ear-scale-depth ear-scale-vert ear-trans ear-wing eye-bag eye-bag-height eye-corner1 eye-corner2 eye-epicanthus eye-eyefold eye-eyefold-angle eye-height1 eye-height2 eye-height3 eye-push1 eye-push2 eye-scale eye-trans eyebrows-angle eyebrows-trans forehead-nubian forehead-scale-vert forehead-temple forehead-trans head-age head-angle head-back-scale-depth head-fat head-scale-depth head-scale-horiz head-scale-vert head-trans mouth-angles mouth-cupidsbow mouth-cupidsbow-width mouth-dimples mouth-laugh-lines mouth-lowerlip-ext mouth-lowerlip-height mouth-lowerlip-middle mouth-lowerlip-volume mouth-lowerlip-width mouth-philtrum-volume mouth-scale-depth mouth-scale-horiz mouth-scale-vert mouth-trans mouth-upperlip-ext mouth-upperlip-height mouth-upperlip-middle mouth-upperlip-volume mouth-upperlip-width neck-back-scale-depth neck-double neck-scale-depth neck-scale-horiz neck-scale-vert neck-trans nose-base nose-compression nose-curve nose-flaring nose-greek nose-hump nose-nostrils-angle nose-nostrils-width nose-point nose-point-width nose-scale-depth nose-scale-horiz nose-scale-vert nose-septumangle nose-trans nose-volume nose-width1 nose-width2 nose-width3. One way only, 0..1: chin-triangle ear-shape-pointed ear-shape-round ear-shape-square ear-shape-triangle head-diamond head-invertedtriangular head-oval head-rectangular head-round head-square head-triangular.
+
+What to know: a person costs .1 to .3 s in every frame before drawing, and hair grows wider and sparser by itself when it is far away. Wrists bend about 70 degrees: when a hand looks broken, turn the frame about its bar or move the elbow. People do not feel tables,
+chairs or each other: give `sit` the right height and put palms on the surface yourself. Long skirts rest on the seat, not on the floor. `space(...)` must hold the whole person, because their soft light comes from it. In a dark place eyes need a lamp in front, `->hidden()` is enough, for the wet light in them. The body, its shapes and skins are CC0 data of MakeHuman, see `NOTICE`; `Actor` in the table above is the older, simpler way to lead the same people.
 
 ## Small helpers
 `V(x, y, z)` with `+ - *`, `len`, `norm`, `dot`, `cross`, `mix`; `hex(0xRRGGBB)` a colour as `V`; `clampf(x, 0, 1)`, `lum(c)`; `turnX turnY turnZ(angle)`, `shift(x, y, z)`, joined with `*`, the right one happens first.

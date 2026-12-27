@@ -4,8 +4,8 @@
 #pragma once
 #include "mesh.h"
 struct Tex; // a tiling picture with relief
-struct Surf { V p, n, gn, alb, emit; float rough = .8f, spec = .04f, cav = 1; V ref /*point in the thing's own frame*/, on /*normal before relief*/; float metal = 0, edge = 0; bool back = false; V seen /*glow for the eye only*/; };
-struct Material { const Tex* t = nullptr; float per = 1 /*metres per repeat*/, bump = 1, rough = .8f, spec = .04f, metal = 0, wear = 0; bool glass = false, uv = false; V tint{1}, emit, seen, dust{.72f, .66f, .56f}; std::function<void(Surf&, float)> more; };
+struct Surf { V p, n, gn, alb, emit; float rough = .8f, spec = .04f, cav = 1; V ref /*point in the thing's own frame*/, on /*normal before relief*/; float metal = 0, edge = 0; bool back = false; V seen /*glow for the eye only*/; V2 uv; float wet = 0, soft = 0 /*light goes in and comes out beside: skin*/; };
+struct Material { const Tex* t = nullptr; float per = 1 /*metres per repeat*/, bump = 1, rough = .8f, spec = .04f, metal = 0, wear = 0; float soft = 0, wet = 0 /*how much brighter lamps are seen in it*/; bool glass = false, uv = false; V tint{1}, emit, seen, dust{.72f, .66f, .56f}; std::function<void(Surf&, float)> more; };
 vector<Material>& materials();
 Mat material(const Material& m);
 // a tiling texture: f(u, v, colour) with u, v in 0..1 returns the height 0..1 and may change colour (1 = the material's colour). Use noise with a period so that it tiles.

@@ -3,7 +3,7 @@
 // every_call.cpp - uses every call of MANUAL.md once. check.sh builds and draws it, so that the manual stays true. Not an example of a good picture.
 #include "../engine/engine.h"
 struct All : Scene {
-  Thing *turning, *flag, *strip; Rubble *wall, *heap, *crate; Lamp* bulb; Actor worker;
+  Thing *turning, *flag, *strip; Rubble *wall, *heap, *crate; Lamp* bulb; Actor worker; Human *ann, *bob; Thing* quill;
   void build() override {
     subject = 1; detail = .3f; looks = 24; space({-4, -.1f, -4}, {4, 4, 4});
     daylight({-.6f, .5f, .5f}, .3f); overcast(.5f); studio(.6f); backdrop(0xe0ddd6, 3); sun({-.5f, .8f, .4f}); window({-3.9f, 1, 1}, {0, 0, -1}, {0, 1, 0}, V(2, 2, 2.4f));
@@ -22,11 +22,17 @@ struct All : Scene {
     scatter(rough_box(V(.04f), .6f, 1), stone(), {shift(1, .02f, 2), shift(1.2f, .02f, 2.1f) * turnY(1)});
     wall = breakable(box({.8f, .6f, .1f}).to(V(-1.2f, .3f, 0)), plaster(), broken(), Cracks{20, .01f}.at({-1.2f, .3f, 0}, 2.5f, .3f).cut_through({1, 1, 0}).chipped(.001f)); wall->remove([](V p) { return p.x > -.9f && p.y > .5f; }); wall->group({{-1.4f, .4f, 0}, {-1, .4f, 0}}, [](V p) { return p.y > .15f; }); wall->strength = 99; wall->dusty = .5f; wall->density = 1800;
     heap = stones({rough_box(V(.2f), .5f, 1).to(V(1.2f, .8f, 0)), rough_box(V(.2f), .5f, 2).to(V(1.25f, 1.2f, 0))}, stone(), broken(), 3, .01f); heap->strength = 1.5f; heap->grip = .6f; crate = stones({box({.3f, .3f, .3f}, .01f).to(V(2, .15f, 0))}, wood(), wood());
-    worker.feet = {0, 0, .8f}; worker.turn = .3f; worker.gaze = {0, 1, 3}; worker.lean = {0, 0, .1f}; worker.elbows[RIGHT] = {-.5f, -.8f, -.3f}; worker.face.hair = hex(0x302010); worker.wear.shirt = 0x8090a0; worker.tool[RIGHT] = cylinder(.012f, .4f).to(turnZ(PI / 2)).of(wood()); worker.fist[LEFT] = OPEN; worker.fist[RIGHT] = FIST; actors.push_back(&worker); }
+    worker.feet = {0, 0, .8f}; worker.turn = .3f; worker.gaze = {0, 1, 3}; worker.lean = {0, 0, .1f}; worker.elbows[RIGHT] = {-.5f, -.8f, -.3f}; worker.face.hair = hex(0x302010); worker.wear.shirt = 0x8090a0; worker.tool[RIGHT] = cylinder(.012f, .4f).to(turnZ(PI / 2)).of(wood()); worker.fist[LEFT] = OPEN; worker.fist[RIGHT] = FIST; actors.push_back(&worker); people(); }
+  void people() { // every call of the chapter "People"
+    Who w; w.age = 30; w.woman = 1; w.weight = .45f; w.muscle = .4f; w.height = 1.68f; w.african = .2f; w.asian = .3f; w.skin = 0xc08a64; w.eyes = 0x5a4a30; w.seed = 4; w.character = .8f; w.hair = LONG_WAVY; w.hair_colour = 0x3a2418; w.hair_length = .7f; w.grey = .1f; w.shape = {{"nose-hump", .3f}, {"chin-width", -.3f}}; ann = person(w, Outfit(DRESS, 0x7a3040).longer(1.1f).sleeves(.6f).trimmed(0xffffff));
+    Who m; m.age = 55; m.hair = BALD_RIM; m.beard = .4f; m.moustache = .5f; bob = person(m, Outfit(WORK_JACKET, 0xc9702a, 0x334050).with(HELMET, 0xe8b820).mittens(0x605040).boots(0x2a2018).belted()); person(Who())->show = false; quill = moving(cylinder(.004f, .14f).to(V(0, .07f, 0)), wood()); }
+  void lead(float t) { ann->calm(); switch (int(t * 30 + .5f) % 5) { case 0: ann->stand({1.2f, 0, 1.2f}, -.3f, t).gesture(t); break; case 1: ann->run({1, 0, 0}, {1.4f, 0, 3}, t, 0, 1); break; case 2: ann->kneel({1.2f, 0, 1.2f}).bend(.2f, .1f, .1f); break; case 3: ann->fall({1.2f, 1.2f, 1.2f}, 0, t); break; default: ann->stand({1.2f, 0, 1.2f}).crouch(.5f); }
+    ann->point(LEFT, {2, 1, 3}).part(LEFT, .9f).reach(RIGHT, {.9f, 1.1f, 1.5f}, {0, -1, 0}, {0, 0, 1}, RELAXED).elbow(RIGHT, {-.5f, -.8f, -.3f}); ann->look({0, 1.5f, 4}, .5f).face("smile", .5f).blinks(t).speak(t, .5f, 2).muscle("LeftOuterBrowUp", .5f); mark("head", ann->at("head")); mark("arm", {ann->arm(), ann->leg(), 1});
+    V seat(-.9f, .45f, 1.6f); bob->calm(); if (t < .1f) bob->walk({-2, 0, 0}, bob->before(seat, 0), t, 0, 1, 0); else bob->sit(seat, 0, t, prog(t, .1f, .2f), 0); bob->write(RIGHT, {-1, .8f, 2.0f}, {-.3f, 1, -.3f}).fingers(LEFT, FIST_HAND); quill->pose = bob->palm(RIGHT); bob->hand(LEFT, grip({-.6f, .9f, 1.95f}, {0, 1, 0}, {.7f, 0, .7f}), HOLD_CUP, .035f); }
   void step(float t, float) override {
     if (now(.05f)) { wall->open({-1.2f, .3f, 0}, .5f, .004f); puff({-1.2f, .3f, .2f}, .1f, .3f, {0, .2f, .3f}); spray({-1.2f, .3f, .1f}, {0, .5f, 1}, 40, 1.5f, .006f, {0xd0c0b0, 0x907060}, 1); }
     if (now(.10f)) { wall->let_go(wall->nearest({-1.4f, .5f, 0}), {0, 0, .4f}, {.5f, 0, 0}); heap->let_go(0); heap->let_go(1); } if (t < .3f) crate->drive(0, {.3f, 0, 0}); if (heap->loose(0) && heap->place(0).y < -50) heap->strength = 99; }
-  void at(float t) override {
+  void at(float t) override { lead(t);
     turning->pose = shift(0, 1.9f, -1) * turnZ(2 * t); flag->pose = shift(.8f, 1.9f, -1); flag->bend = [t](V p) { p.z += .1f * sinf(8 * p.x + 5 * t); return p; }; strip->pose = aim({1.5f, 1.9f, -1}, {.3f, 1, 0}, {0, 0, 1}); strip->show = t < 5; bulb->power = prog(t, 0, 1);
     wall->bend = [t](V p) { p.x += .02f * t * p.y * p.y; return p; }; worker.hand[RIGHT] = grip({-.25f, 1.1f, 1.2f}, {1, 0, 0}, {0, 0, -1}); worker.hand[LEFT] = grip({.3f, 1.05f, 1.15f}, {1, 0, 0}, {0, -1, 0}); mark("crate", crate->place(0)); mark("stone", heap->body[0].x.at({0, .1f, 0}));
     Cam a = look({1, 1.8f, 5.5f}, {0, .8f, 0}, 40).open(.004f), b = look({.8f, 1.7f, 5.2f}, {0, .8f, 0}, 40).open(.004f, 5); b.roll = .01f; cam = t < 2 ? mix(a, b, ease(t)) : look({0, 1, 4}, {0, 1, 0}).cut(1); if (lines() > 0 && t > line(0).t1) film.exposure = .16f + .001f * line(0).text.size() + .01f * sstep(0, 1, t); } };

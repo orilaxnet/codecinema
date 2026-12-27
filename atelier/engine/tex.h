@@ -16,9 +16,9 @@ inline void fill(const World& w, const Hit& h, const Ray& r, const vector<Materi
   auto L = [&](const auto& q) { return q[f.a] * a + q[f.b] * b + q[f.c] * c; };
   s.p = r.o + r.d * h.t; V gn = norm(cross(m.p[f.b] - m.p[f.a], m.p[f.c] - m.p[f.a])), n = m.n.size() ? norm(L(m.n)) : gn; V od = rot(conj(x.q), r.d);
   if (dot(gn, od) > 0) gn = -gn, s.back = true; if (dot(n, gn) < 0) n = m.twoside || s.back ? -n : gn;
-  s.ref = m.ref.size() ? L(m.ref) : L(m.p); s.alb = m.col.size() ? L(m.col) : V(1); s.on = n; if (m.edge.size()) s.edge = L(m.edge);
+  s.ref = m.ref.size() ? L(m.ref) : L(m.p); s.alb = m.col.size() ? L(m.col) : V(1); s.on = n; if (m.edge.size()) s.edge = L(m.edge); if (m.uv.size()) s.uv = {m.uv[f.a].x * a + m.uv[f.b].x * b + m.uv[f.c].x * c, m.uv[f.a].y * a + m.uv[f.b].y * b + m.uv[f.c].y * c};
   if (sh && m.sh.size()) for (int k = 0; k < 4; k++) sh->c[k] = m.sh[f.a].c[k] * a + m.sh[f.b].c[k] * b + m.sh[f.c].c[k] * c;
-  const Material& M = mats[m.fm.size() ? m.fm[h.tri] : m.mat]; s.rough = M.rough; s.spec = M.spec; s.metal = M.metal; s.emit = M.emit; s.seen = M.seen; s.alb *= M.tint; float hgt = .5f;
+  const Material& M = mats[m.fm.size() ? m.fm[h.tri] : m.mat]; s.rough = M.rough; s.spec = M.spec; s.metal = M.metal; s.soft = M.soft; s.wet = M.wet; s.emit = M.emit; s.seen = M.seen; s.alb *= M.tint; float hgt = .5f;
   if (M.t) { float o[8]; V al, dn; float ro = 0, cav = 0, hh = 0;
     if (M.uv && m.uv.size()) { V t, bt; basis(n, t, bt); float u = m.uv[f.a].x * a + m.uv[f.b].x * b + m.uv[f.c].x * c, v = m.uv[f.a].y * a + m.uv[f.b].y * b + m.uv[f.c].y * c; M.t->get(u / M.per, v / M.per, log2f(foot * M.t->w / (M.per * .012f) + 1e-6f), o); al = V(o[0] * o[0], o[1] * o[1], o[2] * o[2]); dn = t * (o[4] * 2 - 1) + bt * (o[5] * 2 - 1); ro = o[3]; cav = o[7]; hh = o[6]; }
     else { float k[3], sum = 0; for (int i = 0; i < 3; i++) { k[i] = sq(sq(gn[i] * gn[i])); sum += k[i]; } float used = 0; for (int i = 0; i < 3; i++) { float q = k[i] / sum; if (q < .06f) continue; used += q; V t(i == 0 ? 0 : 1, 0, i == 0 ? 1 : 0), bt(0, i == 1 ? 0 : 1, i == 1 ? 1 : 0); // seen along the axis it faces most, two views mixed near 45 degrees
@@ -26,4 +26,4 @@ inline void fill(const World& w, const Hit& h, const Ray& r, const vector<Materi
     s.alb *= al * 2.f; s.rough = clampf(M.rough + ro - .5f, .04f, 1); s.cav = cav; hgt = hh; n = norm(n + dn * M.bump); }
   if (M.wear > 0) { float rub = sstep(.18f, .7f, s.edge + (hgt - .5f) * 1.1f) * M.wear, dirt = sstep(.05f, .75f, (hgt - .5f) * 1.6f - s.edge * .9f) * M.wear; // edges rubbed bright, hollows dark
     s.alb = mix(s.alb, s.alb * V(.34f, .28f, .22f), dirt); s.metal *= 1 - .6f * dirt; s.rough = clampf(s.rough + .28f * dirt - .10f * rub, .06f, 1); s.alb = mix(s.alb, vmin(V(.97f), s.alb * 1.3f + V(.02f)), rub); }
-  s.gn = x.dir(gn); s.n = n; if (M.more) M.more(s, foot); s.n = x.dir(s.n); }
+  if (M.soft < 0) s.ref = x.dir(norm(s.ref)); s.gn = x.dir(gn); s.n = n; if (M.more) M.more(s, foot); s.n = x.dir(s.n); }

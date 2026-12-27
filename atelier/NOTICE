@@ -1,0 +1,17 @@
+Engine 3
+Copyright 2026 orilaxnet. Licensed under the Apache License 2.0, see LICENSE.
+
+people/people.dat holds data of the MakeHuman project, repacked by people/pack.py into one file that engine/stock.cpp reads.
+No program code of MakeHuman is used (its code is AGPL; only its assets, which are CC0, were taken).
+
+1. MakeHuman, https://github.com/makehumancommunity/makehuman
+   commit a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+   licence of the assets: CC0 1.0 Universal (LICENSE.md section C, LICENSE.ASSETS.md; every file taken says so in its own head)
+   taken: base mesh hm08 (data/3dobjs/base.obj), shape targets (data/targets: macrodetails, cheek, chin, ears, eyes, eyebrows, forehead,
+   head, mouth, neck, nose, expression/units/caucasian), skeleton and weights (data/rigs/default.mhskel, default_weights.mhw),
+   facial units (data/poseunits/face-poseunits.bvh, .json)
+   Copyright of the originals before the release as CC0: Data Collection AB, Joel Palmius, Jonas Hauquier; Manuel Bastioni; Elvaerwyn
+2. MakeHuman system assets, https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+   280737770 bytes, fetched 26 December 2026; licence CC0 (packs/makehuman_system_assets.json names it for every asset, and every asset file says so)
+   taken: 18 skins (skins/{young,middleage,old}_{caucasian,african,asian}_{female,male}), packed as cosine blocks
+The text of CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/legalcode
