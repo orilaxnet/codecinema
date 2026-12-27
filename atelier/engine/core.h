@@ -80,9 +80,11 @@ inline V noise3(V p) { return {noise(p) * 2 - 1, noise(p + V(31.4f, 7.7f, 2.2f))
 inline V2 cells(float x, float y, int seed, int per = 0) { int i = int(floorf(x)), j = int(floorf(y)); float a = 9, b = 9; for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) { int ci = i + di, cj = j + dj, hi = ci, hj = cj; if (per) { hi = ((ci % per) + per) % per; hj = ((cj % per) + per) % per; } float px = ci + h01(hi, hj, seed), py = cj + h01(hi, hj, seed + 77); float d = sq(px - x) + sq(py - y); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return {sqrtf(a), sqrtf(b)}; }
 
 inline int nthreads() { static int n = [] { const char* e = getenv("THREADS"); return e ? atoi(e) : 3; }(); return n; }
+__attribute__((noinline)) inline int& my_threads() { static thread_local int n = nthreads(); return n; } // how many this thread may use
 template <class F> void pfor(int n, int grain, F f) { // f(i) for i in 0..n
   std::atomic<int> next{0}; auto work = [&] { for (;;) { int a = next.fetch_add(grain); if (a >= n) return; for (int i = a, e = min(n, a + grain); i < e; i++) f(i); } };
-  vector<std::thread> t; for (int i = 1; i < nthreads(); i++) t.emplace_back(work); work(); for (auto& x : t) x.join(); }
+  const int have = my_threads(), W = max(1, min(have, (n + grain - 1) / grain)), each = max(1, have / W); // a loop inside a loop shares the threads of the outer one
+  vector<std::thread> t; for (int i = 1; i < W; i++) t.emplace_back([&] { my_threads() = each; work(); }); my_threads() = each; work(); my_threads() = have; for (auto& x : t) x.join(); }
 inline double now() { using namespace std::chrono; return duration<double>(steady_clock::now().time_since_epoch()).count(); }
 
 template <class T> struct Img { int w = 0, h = 0; vector<T> d; Img() {} Img(int a, int b, T v = T()) : w(a), h(b), d(size_t(a) * b, v) {}
@@ -106,7 +108,7 @@ inline void write_png(const string& name, const Img<RGB>& im) {
   put(1, 1); put(1, 2); vector<int> head(1 << 15, -1); size_t N = raw.size();
   for (size_t i = 0; i < N;) { int best = 0, dist = 0; if (i + 4 < N) { u32 k; memcpy(&k, &raw[i], 4); k = (k * 2654435761u) >> 17; int c = head[k]; head[k] = int(i); if (c >= 0 && i - c < 32768) { int l = 0; while (l < 258 && i + l < N && raw[c + l] == raw[i + l]) l++; if (l >= 4) { best = l; dist = int(i) - c; } } }
     if (best) { int a = 28; while (lb[a] > best) a--; lit(257 + a); put(best - lb[a], le[a]); int b = 29; while (db[b] > dist) b--; put(rev(b, 5), 5); put(dist - db[b], de[b]); i += best; } else lit(raw[i++]); }
-  lit(256); put(0, 7); u32 a = 1, b = 0; for (u8 c : raw) { a = (a + c) % 65521; b = (b + a) % 65521; } u32 ad = b << 16 | a; for (int s = 24; s >= 0; s -= 8) z.push_back(u8(ad >> s));
+  lit(256); put(0, 7); u32 a = 1, b = 0; for (size_t i = 0; i < raw.size();) { for (size_t e = min(raw.size(), i + 5000); i < e; i++) a += raw[i], b += a; a %= 65521; b %= 65521; } u32 ad = b << 16 | a; for (int s = 24; s >= 0; s -= 8) z.push_back(u8(ad >> s));
   static u32 T[256]; if (!T[1]) for (u32 n = 0; n < 256; n++) { u32 c = n; for (int k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1; T[n] = c; }
   FILE* f = fopen(name.c_str(), "wb"); if (!f) { perror(name.c_str()); return; } fwrite("\x89PNG\r\n\x1a\n", 1, 8, f);
   auto chunk = [&](const char* id, const vector<u8>& d) { u32 n = u32(d.size()), c = ~0u; auto be = [&](u32 v) { u8 q[4] = {u8(v >> 24), u8(v >> 16), u8(v >> 8), u8(v)}; fwrite(q, 1, 4, f); }; be(n); fwrite(id, 1, 4, f); fwrite(d.data(), 1, n, f); for (int i = 0; i < 4; i++) c = T[(c ^ id[i]) & 255] ^ (c >> 8); for (u8 x : d) c = T[(c ^ x) & 255] ^ (c >> 8); be(~c); };

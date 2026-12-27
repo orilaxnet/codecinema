@@ -2,7 +2,7 @@
 
 **You write a scene as one short C++ file; the program draws it like film, on the processor.** No GPU, no image
 files to load: every stone, wheel, garment and crack is computed. People start from one free body (CC0 data of MakeHuman, 8 MB, built in) and get
-their age, face, hair, clothes and movement from a few numbers. About 1,500 lines of engine, no library but the C++ standard one.
+their age, face, hair, clothes and movement from a few numbers. About 1,500 lines of engine, no library but the C++ standard one (a denoiser can be added, see below).
 
 ![A concrete beam under an even load, just before it breaks](docs/images/beam.png)
 
@@ -69,6 +69,10 @@ Save it as `scenes/top.cpp`, then `make bin/top && bin/top --still 1`. The whole
    touches others, splits on a hard hit and comes to rest. Dust is a small fluid; it catches the light and throws none of its own.
 4. **Shapes are plain meshes** from a few tools (box, lathe, extrude, sweep, clay that melts together), refined where light needs it.
 5. **Same input, same bytes**, with any number of threads.
+
+## Cleaner pictures
+`./libs.sh && make`, then `--looks 2 6 --denoise --round-hair` in place of `--looks 3 6`: a little faster, with a sixth to two thirds of the error. It needs Intel's Open Image Denoise
+(Apache 2.0), which `libs.sh` fetches; without it everything else works as ever.
 
 ## Speed
 

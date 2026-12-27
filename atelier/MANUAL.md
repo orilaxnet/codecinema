@@ -32,6 +32,17 @@ Options: `--size WxH`, `--still t t ..`, `--frames first last step`, `--looks a 
 6 14 a fine still), `--draft`, `--again` (draw even if the file is there), `--out DIR`, `--cache DIR`, `--threads n`, `--fps n`, `--voice FILE`,
 `--list` (no pictures, only the list below).
 
+**A cleaner picture in the same time:** `./libs.sh` once (fetches Open Image Denoise into `lib/`), `make`, then `--looks 2 6 --denoise` in place of `--looks 3 6`. Without `./libs.sh` all works as before,
+only `--denoise` is missing. A program copied to another machine needs `lib/oidn` beside its `bin/`.
+| switch | does |
+|---|---|
+| `--denoise` | rays spread evenly over pixel, lens, shutter and lamps, then the denoiser; hair and grass get up to `b` more rays, all else half of that; weaves and pores finer than the denoiser keeps are put back from the traced picture. `--denoise balanced` or `fast`: quicker, a little softer. `--denoise plain`: the library alone, too smooth for skin, cloth and hair |
+| `--round-hair` | no corners in waves and curls; a close-up of wavy hair is drawn faster, tight curls take a little longer to prepare |
+| `--times` | prints where the seconds of every frame went |
+| `--raw`, `--layers` | for tests: no smoothing at all; light, colour, normals and so on beside each picture as `.npy` |
+
+Not for films already half drawn: frames with and without `--denoise` look a little different.
+
 ## The three functions
 | function | called | for |
 |---|---|---|

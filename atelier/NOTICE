@@ -14,4 +14,8 @@ No program code of MakeHuman is used (its code is AGPL; only its assets, which a
 2. MakeHuman system assets, https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
    280737770 bytes, fetched 26 December 2026; licence CC0 (packs/makehuman_system_assets.json names it for every asset, and every asset file says so)
    taken: 18 skins (skins/{young,middleage,old}_{caucasian,african,asian}_{female,male}), packed as cosine blocks
+Optional, not in this repository: ./libs.sh fetches it into lib/, --denoise uses it.
+3. Open Image Denoise 2.5.1 with its trained weights, https://github.com/RenderKit/oidn, Copyright Intel Corporation, Apache License 2.0
+   (LICENSE.txt read on 27 December 2026 in the package and in github.com/RenderKit/oidn-weights). The package brings oneTBB (Apache 2.0) and lists its own
+   third parties in lib/oidn/doc/. Published method behind engine/dice.h, written anew: Sobol's sequence with hashed Owen scrambling (Laine and Karras 2011, Burley 2020).
 The text of CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/legalcode

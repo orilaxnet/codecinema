@@ -2,6 +2,7 @@
 // Copyright 2026 orilaxnet. See LICENSE.
 // scene.h - what a scene is made of, and the film that draws it. This is the file to read; MANUAL.md explains it.
 #pragma once
+#include "denoise.h"
 #include "look.h"
 #include "material.h"
 #include "break.h"
@@ -41,4 +42,4 @@ struct Scene {
 struct Film { Film(int argc, char** argv); vector<Line> say; float fps = 30, last = 0;
   const Line& line(int i) const; float end(float without) const { return say.empty() ? without : say.back().t1; } // end of the narration, or the given time
   template <class S> void add(float t0, float t1, const string& name) { list.push_back({t0, t1, name, [] { return std::unique_ptr<Scene>(new S); }}); }
-  int run(); struct Item { float t0, t1; string name; std::function<std::unique_ptr<Scene>()> make; }; vector<Item> list; struct Opt { int w = 360, h = 640, f0 = 0, f1 = -1, step = 1, a = 3, b = 6; vector<float> stills; string out = "out", cache = "cache"; bool draft = false, again = false, list = false; } o; };
+  int run(); struct Item { float t0, t1; string name; std::function<std::unique_ptr<Scene>()> make; }; vector<Item> list; struct Opt { int w = 360, h = 640, f0 = 0, f1 = -1, step = 1, a = 3, b = 6; vector<float> stills; string out = "out", cache = "cache"; bool draft = false, again = false, list = false; Clean clean; bool calm = true, layers = false, times = false; } o; };

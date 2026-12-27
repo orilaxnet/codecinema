@@ -39,7 +39,9 @@ vector<V> shape_of(const Who& w, float* size) {
   for (auto& s : w.shape) if (!trait(v, s.first, s.second)) { if (stock().has("t/" + s.first)) add(v, s.first, s.second); else { fprintf(stderr, "Who.shape: no trait called %s\n", s.first.c_str()); exit(2); } }
   human_limits(v, w);
   // size, and feet on the ground
-  float usual = a < 18 ? mix(.86f, w.woman > .5f ? 1.65f : 1.77f, powf(clampf((a - 2) / 15), .85f)) : mix(1.77f, 1.65f, w.woman) - .0009f * max(0.f, a - 45); float want = w.height > 0 ? w.height : usual; Box b; for (int i = 0; i < 13380; i++) b.add(v[i]); float k = want / (b.hi.y - b.lo.y); if (size) *size = k; for (V& p : v) p = (p - V(0, b.lo.y, 0)) * k; return v; }
+  float usual = a < 18 ? mix(.86f, w.woman > .5f ? 1.65f : 1.77f, powf(clampf((a - 2) / 15), .85f)) : mix(1.77f, 1.65f, w.woman) - .0009f * max(0.f, a - 45); float want = w.height > 0 ? w.height : usual; Box b; for (int i = 0; i < 13380; i++) b.add(v[i]); float k = want / (b.hi.y - b.lo.y); if (size) *size = k; for (V& p : v) p = (p - V(0, b.lo.y, 0)) * k;
+  if (w.narrow != 0) for (V& p : v) { float h = p.y / want, x = fabsf(p.x) / want, q = sstep(.60f, .73f, h) * sstep(.875f, .835f, h); q = max(q, sstep(.135f, .175f, x)) * sstep(.025f, .100f, x); p.x -= (p.x > 0 ? 1.f : -1.f) * w.narrow * want / 1.77f * q; } // the shoulders come in, the arms with them
+  return v; }
 
 // ---------------------------------------------------------------- finer surface: every new point is a fixed mixture of old ones (Catmull-Clark)
 Finer finer(const vector<std::array<int, 4>>& F, const vector<std::array<int, 4>>& FT, const vector<V2>& vt, int nOld) {
