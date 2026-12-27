@@ -13,10 +13,6 @@
 
 *Four examples: a wall that breaks where it is struck, a falling arch, turning gears, a beam that cracks.*
 
-![Eight people, each made from a few numbers](atelier/docs/images/faces.jpg)
-
-*People: age, build, skin, hair, expressions, clothes, walking.*
-
 ## What it does
 
 - **Light:** sharp light is traced in every frame; soft light, with its bounces, is computed once and stored, so it costs nothing per frame and cannot flicker.

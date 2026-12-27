@@ -19,12 +19,6 @@ their age, face, hair, clothes and movement from a few numbers. About 1,700 (lon
 
 *`painting.cpp`: thirteen robed figures after Leonardo's Last Supper, sculpted and draped by the program and seen from his vanishing point. A brush program then repaints this view and ages it; the wall above carries the result.*
 
-![Eight people, each made from a few numbers](docs/images/faces.jpg)
-
-![Six outfits in eight poses](docs/images/people.jpg)
-
-*People: age, build, skin, hair and beard, expressions, hands that close on things, walking without sliding feet, clothes that find their folds again in every frame. `examples/people.cpp`.*
-
 ## Quick start
 
 You need Linux, a processor with AVX2 and FMA, `make`, and `clang++` (tested with 18) or `g++` (tested with 9). `ffmpeg` only joins the frames to a film.
