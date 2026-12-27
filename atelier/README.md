@@ -2,7 +2,7 @@
 
 **You write a scene as one short C++ file; the program draws it like film, on the processor.** No GPU, no image
 files to load: every stone, wheel, garment and crack is computed. People start from one free body (CC0 data of MakeHuman, 8 MB, built in) and get
-their age, face, hair, clothes and movement from a few numbers. About 1,500 lines of engine, no library but the C++ standard one (a denoiser can be added, see below).
+their age, face, hair, clothes and movement from a few numbers. About 1,700 (long) lines of engine, no library but the C++ standard one (a denoiser can be added, see below).
 
 ![A concrete beam under an even load, just before it breaks](docs/images/beam.png)
 
