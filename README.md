@@ -53,10 +53,18 @@ The composition follows Leonardo da Vinci's *The Last Supper*, which is in the p
 
 5.8 (beam), 12.7 (arch) and 16.8 (machine) processor seconds for a good frame of 720x1280 on a busy AMD EPYC server. A minute of film at 30 frames a second is 1,800 frames, so roughly 3 to 9 processor hours. Divide by the number of free cores.
 
+## Cleaner pictures
+
+`./libs.sh && make`, then `--looks 2 6 --denoise --round-hair`. It uses Intel's Open Image Denoise, which is fetched, not included; without it everything else works.
+
 ## Known limits
 
 - Folds are shallow, long hair does not swing, children look a little like dolls; bodies fall as convex shapes; no water, fire or rising smoke.
 - Tested only on Linux, with clang 18 and g++ 9.
+
+## Help
+
+Help is welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md) for what is needed most.
 
 ## Layout
 
